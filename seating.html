@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Quản lý sơ đồ lớp{% if lop %} · {{ lop }}{% endif %}{% endblock %}
+{% block content %}
+{% if not lop %}
+<header class="page-head"><div><h1>Quản lý sơ đồ lớp</h1></div></header>
+<div class="card empty-state"><p class="muted">Chưa có lớp nào. Hãy đăng ký học sinh trước.</p>
+  <a class="btn primary" href="{{ url_for('register') }}">Đăng ký học sinh</a></div>
+{% else %}
+<section class="class-hero">
+  <div class="hero-deco" aria-hidden="true"></div>
+  <div>
+    <p class="eyebrow light">Quản lý sơ đồ lớp</p>
+    <h1>Lớp {{ lop }}</h1>
+    <div class="class-facts">
+      <span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/></svg>{{ si_so }} học sinh</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z"/></svg>GVCN: {{ gvcn.ho_ten if gvcn else 'chưa gán' }}</span>
+      <span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>{{ phien_ban|length }} phiên bản sơ đồ</span>
+    </div>
+  </div>
+  <div class="class-hero-actions">
+    {% if ds_lop|length > 1 %}
+    <select onchange="location.href='{{ url_for('seating') }}?lop=' + encodeURIComponent(this.value)" aria-label="Chọn lớp">
+      {% for l in ds_lop %}<option {{ 'selected' if l == lop }}>{{ l }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <div class="new-menu">
+      <button type="button" class="btn cta" id="btnNew" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Tạo sơ đồ lớp mới</button>
+      <div class="menu hidden" id="newMenu">
+        <a href="{{ url_for('seating_edit', lop=lop, tu='hien_tai') }}"><b>Chép từ sơ đồ hiện tại</b><small>Sửa vài chỗ, giữ phần còn lại</small></a>
+        <a href="{{ url_for('seating_edit', lop=lop, tu='trong') }}"><b>Xếp lại từ đầu</b><small>Bắt đầu với sơ đồ trống</small></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="seat-mgmt">
+  <section class="card seatmap-card">
+    <div class="seatmap-head">
+      <div>
+        <h2 id="viewTitle">Sơ đồ hiện tại</h2>
+        <span class="muted small" id="viewMeta">{% if phien_ban %}Phiên bản #{{ phien_ban[0].id }} · {{ phien_ban[0].ghi_chu }}{% else %}Chưa lưu: đang tự xếp theo mã học sinh{% endif %}</span>
+      </div>
+      <div class="head-right">
+        <button type="button" class="btn ghost small hidden" id="backCurrent">← Về sơ đồ hiện tại</button>
+        <label class="switch"><input type="checkbox" id="flipView"><span>Nhìn từ bàn giáo viên</span></label>
+      </div>
+    </div>
+    <div class="seatmap" id="mgmtMap"></div>
+    <div class="unseated hidden" id="unseated"><b>Chưa xếp chỗ:</b> <span></span></div>
+  </section>
+
+  <aside class="side-col">
+    <section class="card history-card">
+      <div class="card-head"><h2>Lịch sử chỉnh sửa</h2><span class="muted small" id="tlCount"></span></div>
+      {% if phien_ban %}
+      {% if phien_ban|length > 1 %}
+      <div class="tl-filters">
+        <select id="vNguoi" aria-label="Người sửa"><option value="">Mọi người sửa</option>
+          {% for n in phien_ban|map(attribute='ten_nguoi_tao')|unique %}<option>{{ n }}</option>{% endfor %}</select>
+        <div class="row2">
+          <label>Từ<input type="date" id="vTu"></label>
+          <label>Đến<input type="date" id="vDen"></label>
+        </div>
+      </div>
+      {% endif %}
+      <ol class="timeline" id="tlList">
+        {% for p in phien_ban %}
+        <li class="{{ 'current' if loop.first }}" data-pid="{{ p.id }}" data-nguoi="{{ p.ten_nguoi_tao }}" data-ngay="{{ p.tao_luc[:10] }}">
+          <button type="button" class="tl-main" data-view="{{ p.id }}" title="Bấm để xem sơ đồ này">
+            <b>{{ p.ghi_chu or 'Chỉnh sửa' }}</b>
+            <small>{{ p.ten_nguoi_tao }} · {{ p.tao_luc[8:10] }}/{{ p.tao_luc[5:7] }} {{ p.tao_luc[11:16] }}</small>
+            <small>{{ p.so_hs }} em · {{ p.layout.so_hang }}×{{ p.layout.so_cot }} · {{ p.so_buoi }} buổi</small>
+          </button>
+          {% if loop.first %}<span class="chip ok">Hiện tại</span>
+          {% else %}
+          <form method="post" action="{{ url_for('seating_khoi_phuc', pid=p.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn ghost xs">Khôi phục</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="more-row"><button type="button" class="btn ghost small" id="tlMore">Xem thêm</button></div>
+      {% else %}
+      <p class="muted small">Chưa có phiên bản nào. Bấm <b>Tạo sơ đồ lớp mới</b> để xếp chỗ lần đầu.</p>
+      {% endif %}
+    </section>
+
+  </aside>
+</div>
+
+{% if quan_tri %}
+<div class="admin-grid">
+  <section class="card">
+    <div class="card-head"><h2>Giáo viên của lớp {{ lop }}</h2></div>
+    <form method="post" action="{{ url_for('gan_gvcn') }}" class="gvcn">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="lop" value="{{ lop }}">
+      <span class="muted small">Giáo viên chủ nhiệm</span>
+      <select name="username" onchange="this.form.submit()" aria-label="Giáo viên chủ nhiệm">
+        <option value="">(chưa gán)</option>
+        {% for g in ds_gv %}<option value="{{ g.username }}" {{ 'selected' if gvcn and gvcn.username == g.username }}>{{ g.ho_ten }} ({{ g.username }})</option>{% endfor %}
+      </select>
+    </form>
+    <form method="post" action="{{ url_for('seating_phan_cong') }}" class="pc-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="lop" value="{{ lop }}">
+      <span class="muted small">Giáo viên bộ môn được điểm danh lớp này</span>
+      <div class="check-grid">
+        {% for g in ds_gv %}
+        <label class="check"><input type="checkbox" name="gv" value="{{ g.username }}" {{ 'checked' if g.username in gv_day }}>
+          <span>{{ g.ho_ten }}<small>{{ g.username }}</small></span></label>
+        {% else %}<span class="muted small">Chưa có tài khoản giáo viên.</span>{% endfor %}
+      </div>
+      {% if ds_gv %}<button class="btn secondary">Lưu phân công</button>{% endif %}
+    </form>
+  </section>
+
+</div>
+{% endif %}
+<script type="application/json" id="mgmtData">{{ so_do|tojson }}</script>
+{% endif %}
+{% endblock %}

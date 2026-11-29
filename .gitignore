@@ -1,0 +1,19 @@
+# Dữ liệu thật và khóa mã hóa: không bao giờ đưa lên GitHub
+*.db
+*.db-journal
+*.key
+# Ảnh lớp học: chỉ giữ ảnh minh họa hoạt hình
+anh_lop/*
+!anh_lop/demo_*.png
+# Logo của trường (tự thêm trên máy, không đưa lên)
+static/logo*
+# Môi trường Python, file tạm
+venv/
+__pycache__/
+*.pyc
+# File điểm danh xuất ra
+*.csv
+*.xlsx
+.vscode/
+Thumbs.db
+.DS_Store

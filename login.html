@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · Điểm danh thông minh</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+{% include "_splash.html" %}
+<div class="login-shell">
+  <section class="login-hero">
+    <div class="hero-top">
+      {% if logo %}<img class="hero-logo" src="{{ url_for('static', filename=logo) }}" alt="{{ cfg.TEN_TRUONG }}">{% endif %}
+      <span class="hero-school">{{ cfg.TEN_TRUONG }}</span>
+    </div>
+    <div class="hero-mid">
+      <h1>Điểm danh cả lớp<br><span class="grad-text">trong vài giây</span></h1>
+      <p>Chụp ảnh lớp bằng webcam hoặc điện thoại, phần mềm nhận diện học sinh, đánh dấu sơ đồ lớp và chờ giáo viên xác nhận.</p>
+    </div>
+    <div class="hero-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+  </section>
+
+  <form class="login-card" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="brand big">
+      <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true">
+        <rect x="2" y="7" width="28" height="20" rx="5" fill="currentColor" opacity=".18"/>
+        <rect x="11" y="3" width="10" height="6" rx="2" fill="currentColor" opacity=".35"/>
+        <circle cx="16" cy="17" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M12.8 17.2l2.2 2.2 4.3-4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Điểm danh <b>thông minh</b></span>
+    </div>
+    <div>
+      <h2 class="login-title">Chào mừng trở lại</h2>
+    </div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    <label>Tên đăng nhập<input name="username" autocomplete="username" required autofocus></label>
+    <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="remember">
+      <input type="checkbox" name="ghi_nho" value="1">
+      <span><b>Ghi nhớ đăng nhập</b> trong {{ cfg.NGAY_GHI_NHO_DANG_NHAP }} ngày
+</span>
+    </label>
+    <button class="btn primary lg full">Đăng nhập</button>
+  </form>
+</div>
+</body>
+</html>

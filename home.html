@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ · Điểm danh thông minh{% endblock %}
+{% block content %}
+{% set txv = tk.thuong_xuyen_vang|map(attribute='ma')|list %}
+<section class="hero">
+  <div class="hero-text">
+    <p class="hero-date" id="heroDate"></p>
+    <h1><span id="heroHello">Xin chào</span>, {{ user.split()[-1] if user else '' }}!</h1>
+  </div>
+  <div class="hero-cta">
+    {% if lop_diem_danh %}
+    <a class="btn cta" href="{{ url_for('diem_danh') }}">
+      <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Điểm danh ngay</a>
+    {% else %}<span class="hero-note">Bạn chưa được phân công lớp nào để điểm danh.</span>{% endif %}
+    {% if tk.chua_xn %}<span class="hero-note">⚠ {{ tk.chua_xn }} buổi chưa xác nhận</span>{% endif %}
+  </div>
+  <div class="hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
+</section>
+
+<form class="filterbar" method="get">
+  <div class="seg-tabs" role="tablist" aria-label="Khoảng thời gian">
+    {% for k, t in [('tuan', 'Tuần này'), ('thang', 'Tháng này'), ('hk', 'Học kỳ'), ('all', 'Tất cả')] %}
+    <a class="{{ 'on' if khoang == k }}" href="{{ url_for('home', khoang=k, lop=lop or None) }}">{{ t }}</a>
+    {% endfor %}
+    <a class="{{ 'on' if khoang == 'tuy_chon' }}" href="#" id="khoangTuyChon">Tùy chọn</a>
+  </div>
+  <span class="muted small">{{ nhan_khoang }}{% if tu %} · {{ tu[8:10] }}/{{ tu[5:7] }} – {{ den[8:10] }}/{{ den[5:7] }}/{{ den[:4] }}{% endif %}</span>
+  <input type="hidden" name="khoang" value="{{ khoang if khoang != 'tuy_chon' else 'tuy_chon' }}">
+  {% if khoang == 'tuy_chon' %}<input type="hidden" name="tu" value="{{ tu or '' }}"><input type="hidden" name="den" value="{{ den or '' }}">{% endif %}
+  <select name="lop" onchange="this.form.submit()" aria-label="Lớp">
+    <option value="">Tất cả lớp</option>
+    {% for l in ds_lop %}<option {{ 'selected' if l == lop }}>{{ l }}</option>{% endfor %}
+  </select>
+</form>
+<form class="range-form card {{ '' if khoang == 'tuy_chon' else 'hidden' }}" id="rangeForm" method="get">
+  <input type="hidden" name="khoang" value="tuy_chon"><input type="hidden" name="lop" value="{{ lop }}">
+  <label>Từ ngày<input type="date" name="tu" value="{{ tu or '' }}" required></label>
+  <label>Đến ngày<input type="date" name="den" value="{{ den or '' }}" required></label>
+  <button class="btn primary">Áp dụng</button>
+</form>
+
+<section class="kpis">
+  <div class="kpi k1">
+    <span class="kpi-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+    <span class="kpi-lbl">Buổi điểm danh</span>
+    <b class="kpi-val" data-count="{{ tk.so_buoi }}">{{ tk.so_buoi }}</b>
+    <span class="kpi-sub">{{ tk.so_buoi_xn }} đã xác nhận{% if tk.chua_xn %} · {{ tk.chua_xn }} chưa{% endif %}</span>
+  </div>
+  <div class="kpi k2">
+    <span class="kpi-ico"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>
+    <span class="kpi-lbl">Tỉ lệ có mặt trung bình</span>
+    <b class="kpi-val">{{ '%.1f'|format(tk.ti_le_tb * 100) if tk.ti_le_tb is not none else '—' }}<small>{{ '%' if tk.ti_le_tb is not none }}</small></b>
+    <span class="kpi-sub">trên các buổi đã xác nhận</span>
+  </div>
+  <div class="kpi k3">
+    <span class="kpi-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 11l2 2 4-4"/></svg></span>
+    <span class="kpi-lbl">HS thường xuyên có mặt</span>
+    <b class="kpi-val">{{ '%.0f'|format(tk.ti_le_hs_co_mat_deu * 100) if tk.ti_le_hs_co_mat_deu is not none else '—' }}<small>{{ '%' if tk.ti_le_hs_co_mat_deu is not none }}</small></b>
+    <span class="kpi-sub">{{ tk.so_hs_co_mat_deu }}/{{ tk.so_hs }} em có mặt ≥ {{ (cfg.NGUONG_THUONG_XUYEN_CO_MAT * 100)|int }}% số buổi</span>
+  </div>
+  <div class="kpi k4">
+    <span class="kpi-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></span>
+    <span class="kpi-lbl">HS thường xuyên vắng</span>
+    <b class="kpi-val">{{ tk.thuong_xuyen_vang|length }}</b>
+    <span class="kpi-sub">vắng ≥ {{ (cfg.NGUONG_THUONG_XUYEN_VANG * 100)|int }}% số buổi</span>
+  </div>
+</section>
+
+<div class="dash-grid">
+  <section class="card chart-card">
+    <div class="card-head"><h2>Tỉ lệ có mặt theo buổi</h2><span class="muted small">buổi đã xác nhận, mới nhất bên phải</span></div>
+    {% if tk.bieu_do %}
+    <div class="bars" role="img" aria-label="Biểu đồ tỉ lệ có mặt theo buổi">
+      {% for c in tk.bieu_do %}
+      <a class="bar {{ 'low' if c.ti_le < 0.85 }}" href="{{ url_for('xem_buoi', sid=c.id) }}" style="--h: {{ (c.ti_le * 100)|round(1) }}%">
+        <span class="tip"><b>{{ '%.0f'|format(c.ti_le * 100) }}%</b>{{ c.lop }} · {{ c.nhan }}</span>
+        <i></i><em>{{ c.nhan }}</em>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<div class="empty-mini">Chưa có buổi nào được xác nhận trong khoảng này.</div>{% endif %}
+  </section>
+
+  <section class="card absent-card">
+    <div class="card-head"><h2>Học sinh thường xuyên vắng</h2><span class="pill-count">{{ tk.thuong_xuyen_vang|length }}</span></div>
+    {% if tk.thuong_xuyen_vang %}
+    <ul class="absent-list">
+      {% for h in tk.thuong_xuyen_vang[:12] %}
+      <li>
+        <span class="av">{{ h.ten.split()[-1][0] }}</span>
+        <span class="who2"><b>{{ h.ten }}</b><small>{{ h.ma }} · {{ h.lop }} · vắng {{ h.vang }}/{{ h.buoi }} buổi{% if h.co_phep %} ({{ h.co_phep }} có phép){% endif %}</small>
+          <small class="dates">{{ h.lan_vang[-4:]|join(', ') }}{% if h.lan_vang|length > 4 %}…{% endif %}</small></span>
+        <span class="rate {{ 'muted' if not h.du_buoi }}" title="{{ '' if h.du_buoi else 'Chưa đủ ' ~ cfg.SO_BUOI_TOI_THIEU ~ ' buổi để kết luận' }}">{{ '%.0f'|format(h.ti_le_vang * 100) }}%</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty-mini good">Không có học sinh nào vắng thường xuyên. 🎉</div>{% endif %}
+  </section>
+</div>
+
+<section class="card table-card history">
+  <div class="card-head pad"><h2>Lịch sử điểm danh</h2><span class="muted small" id="histCount"></span></div>
+  {% if tk.dong %}
+  {% set ds_nguoi = tk.dong|map(attribute='nguoi')|unique|list %}
+  <div class="table-filters">
+    <select id="fNguoi" aria-label="Người điểm danh"><option value="">Mọi người điểm danh</option>
+      {% for n in ds_nguoi %}<option>{{ n }}</option>{% endfor %}</select>
+    <select id="fTT" aria-label="Trạng thái"><option value="">Mọi trạng thái</option>
+      <option value="1">Đã xác nhận</option><option value="0">Chưa xác nhận</option></select>
+    <input type="search" id="fQ" placeholder="Tìm học sinh vắng…" aria-label="Tìm học sinh vắng">
+  </div>
+  <table class="roster hist">
+    <thead><tr><th>Ngày</th><th>Tiết</th><th>Lớp</th><th>Người điểm danh</th><th>Có mặt / sĩ số</th><th>Học sinh vắng</th><th></th></tr></thead>
+    <tbody id="histBody">
+    {% for d in tk.dong %}
+      <tr class="clickable" data-href="{{ url_for('xem_buoi', sid=d.id) }}" data-nguoi="{{ d.nguoi }}" data-xn="{{ '1' if d.da_xac_nhan else '0' }}"
+          data-vang="{{ d.vang|map(attribute='ten')|join('|')|lower }}|{{ d.vang|map(attribute='ma')|join('|')|lower }}">
+        <td><b>{{ d.ngay[8:10] }}/{{ d.ngay[5:7] }}</b><small class="muted"> {{ d.ngay[:4] }}</small></td>
+        <td>{{ d.tiet }}</td>
+        <td><span class="class-tag">{{ d.lop }}</span></td>
+        <td>{{ d.nguoi }}</td>
+        <td>
+          <div class="conf ratio {{ 'warn' if d.ti_le < 0.85 }}"><span class="bar"><i style="width: {{ (d.ti_le * 100)|round }}%"></i></span>
+            <b>{{ d.co_mat }}</b>/{{ d.si_so }}</div>
+        </td>
+        <td class="absent-cell">
+          {% for v in d.vang[:6] %}<span class="mini-chip {{ 'hot' if v.ma in txv }} {{ 'excused' if v.co_phep }}" title="{{ v.ma }}{{ ' · vắng có phép' if v.co_phep }}{{ ' · thường xuyên vắng' if v.ma in txv }}">{{ v.ten.split()[-2:]|join(' ') }}</span>{% endfor %}
+          {% if d.vang|length > 6 %}<span class="mini-chip more">+{{ d.vang|length - 6 }}</span>{% endif %}
+          {% if not d.vang %}<span class="muted small">Đủ lớp</span>{% endif %}
+        </td>
+        <td class="right">
+          {% if d.sai_cho %}<span class="chip late" title="Số em ngồi sai chỗ">{{ d.sai_cho }} sai chỗ</span>{% endif %}
+          {% if d.da_xac_nhan %}<span class="chip ok">Đã xác nhận</span>{% else %}<span class="chip warn">Chưa xác nhận</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="more-row"><button type="button" class="btn ghost" id="histMore">Xem thêm</button></div>
+  {% else %}
+  <div class="empty-state inline">
+    <p class="muted">Chưa có buổi điểm danh nào trong khoảng thời gian này.</p>
+    {% if lop_diem_danh %}<a class="btn primary" href="{{ url_for('diem_danh') }}">Điểm danh buổi đầu tiên</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

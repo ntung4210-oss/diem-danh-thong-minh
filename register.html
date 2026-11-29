@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký học sinh{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Đăng ký học sinh</h1>
+
+  </div>
+</header>
+
+<form class="card reg-form" method="post" enctype="multipart/form-data" id="regForm">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="reg-grid">
+    <div class="fields">
+      <label>Mã học sinh<input name="ma_hs" value="{{ form.ma_hs }}" placeholder="VD: HS001" required
+        pattern="[A-Za-z0-9_\-]+" title="Chỉ dùng chữ không dấu, số, gạch dưới"></label>
+      <label>Họ và tên<input name="ho_ten" value="{{ form.ho_ten }}" placeholder="VD: Nguyễn Văn An" required></label>
+      <label>Lớp
+        <select name="lop" required>
+          {% for l in ds_lop %}<option {{ 'selected' if l == form.lop }}>{{ l }}</option>{% else %}<option value="">(chưa có lớp)</option>{% endfor %}
+        </select>
+        {% if not ds_lop %}<a class="small" href="{{ url_for('lop_hoc') }}">+ Thêm lớp học trước</a>{% endif %}
+      </label>
+    </div>
+    <div class="photos">
+      <div class="label-row"><b>Ảnh đăng ký</b><span class="muted small">{{ cfg.SO_ANH_DANG_KY[0] }}–{{ cfg.SO_ANH_DANG_KY[1] }} ảnh</span></div>
+      {% set max_anh = cfg.SO_ANH_DANG_KY[1] %}{% include "_photo_picker.html" %}
+    </div>
+  </div>
+
+  <label class="consent">
+    <input type="checkbox" name="da_dong_y" value="1" id="consent">
+    <span><b>Đã có giấy đồng ý của phụ huynh / học sinh</b></span>
+  </label>
+
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('register', lop=lop_chon) }}">Hủy</a>
+    <button class="btn primary lg" id="btnSave" disabled data-busy="Đang tạo embedding…">Lưu học sinh</button>
+  </div>
+</form>
+
+<section class="card">
+  <div class="label-row">
+    <h2>Đã đăng ký {% if lop_chon %}· lớp {{ lop_chon }}{% endif %} <span class="muted">({{ ds|length }} em)</span></h2>
+    {% if ds_lop|length > 1 %}
+    <div class="lop-pills">{% for l in ds_lop %}<a class="pill {{ 'on' if l == lop_chon }}" href="{{ url_for('register', lop=l) }}">{{ l }}</a>{% endfor %}</div>
+    {% endif %}
+  </div>
+  {% if ds %}
+  <table class="roster compact">
+    <thead><tr><th>Mã HS</th><th>Họ và tên</th><th>Lớp</th><th>Số ảnh hợp lệ</th><th>Ngày đăng ký</th><th></th></tr></thead>
+    <tbody>
+    {% for s in ds %}
+      <tr><td>{{ s.ma_hs }}</td><td>{{ s.ho_ten }}</td><td>{{ s.lop }}</td><td>{{ s.so_anh }}</td><td>{{ s.ngay_dang_ky[:10] }}</td>
+        <td class="right">
+          <form method="post" action="{{ url_for('xoa_hs', ma_hs=s.ma_hs) }}" class="del-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="lop" value="{{ s.lop }}">
+            <button class="btn danger-ghost small" type="button" data-confirm="Xóa hẳn dữ liệu của {{ s.ma_hs }}?">Rút khỏi nghiên cứu</button>
+          </form>
+        </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Chưa có học sinh nào.</p>{% endif %}
+</section>
+{% endblock %}

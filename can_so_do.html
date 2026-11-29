@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Căn sơ đồ · {{ buoi.lop }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Lớp {{ buoi.lop }} · Tiết {{ buoi.tiet }} · {{ buoi.ngay }}</p>
+    <h1>Đối chiếu chỗ ngồi</h1>
+  </div>
+</header>
+
+<div class="calib-grid">
+  <section class="card calib-panel">
+    {% if data.anh|length > 1 %}
+    <div class="tabs" role="tablist" id="anhTabs">
+      {% for a in data.anh %}<button type="button" class="tab {{ 'on' if loop.first }}" data-k="{{ loop.index0 }}">Ảnh {{ loop.index }} <i class="tab-dot"></i></button>{% endfor %}
+    </div>
+    {% endif %}
+    <div>
+      <b class="panel-title">Bấm 4 chỗ ở 4 góc lớp trên ảnh</b>
+      <ol class="corner-list" id="cornerList"></ol>
+    </div>
+    <div class="mini-grid" id="miniGrid"></div>
+    <div class="row2">
+      <label>Từ cột<select id="tuCot"></select></label>
+      <label>Đến cột<select id="denCot"></select></label>
+    </div>
+    <label class="check inline"><input type="checkbox" id="boQua"><span>Không đối chiếu ảnh này</span></label>
+    <p class="note-line hidden" id="nguonNote"></p>
+    <button type="button" class="btn ghost full" id="bamLai">Bấm lại 4 góc</button>
+    <form method="post" id="canForm" class="btn-col">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="du_lieu" id="duLieu">
+      <button class="btn primary lg full" id="btnDoiChieu" data-busy="Đang đối chiếu…">Đối chiếu chỗ ngồi</button>
+      <button class="btn ghost full" name="hanh_dong" value="bo_qua">Bỏ qua, chỉ điểm danh</button>
+    </form>
+  </section>
+
+  <section class="card calib-stage">
+    <div class="stage" id="stage">
+      <img id="stageImg" alt="Ảnh lớp học">
+      <svg id="stageSvg"></svg>
+    </div>
+  </section>
+</div>
+<script type="application/json" id="canData">{{ data|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{# Khu chọn ảnh dùng chung: tải file hoặc chụp webcam. Biến: compact, max_anh #}
+<div class="picker {{ 'compact' if compact }}" data-max="{{ max_anh or 6 }}">
+  <input type="file" name="anh" accept="image/*" multiple class="picker-input" hidden>
+  <div class="dropzone">
+    <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>
+    <div><b>Kéo thả ảnh vào đây</b> hoặc <button type="button" class="link pick-btn">chọn từ máy</button></div>
+    <button type="button" class="btn ghost small cam-btn">
+      <svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Mở webcam</button>
+  </div>
+  <div class="cam hidden">
+    <video autoplay playsinline muted></video>
+    <div class="cam-bar">
+      <button type="button" class="btn primary small snap-btn">Chụp</button>
+      <button type="button" class="btn ghost small close-cam">Tắt webcam</button>
+    </div>
+  </div>
+  <ul class="thumbs"></ul>
+</div>

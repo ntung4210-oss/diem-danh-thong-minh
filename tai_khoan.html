@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Tài khoản</h1></div>
+</header>
+
+<div class="lop-grid">
+  <section class="card table-card">
+    <div class="card-head pad"><h2>Danh sách tài khoản <span class="muted">({{ ds|length }})</span></h2></div>
+    <table class="roster hist tk-table">
+      <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Môn dạy</th><th>Chủ nhiệm</th><th>Dạy lớp</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody>
+      {% for u in ds %}
+        <tr class="{{ 'sel' if chon and u.username == chon.username }}">
+          <td><b>{{ u.ho_ten }}</b>{% if u.email or u.sdt %}<small class="sub">{{ [u.email, u.sdt]|select|join(' · ') }}</small>{% endif %}</td>
+          <td>{{ u.username }}</td>
+          <td>{% if u.vai_tro == 'quan_tri' %}<span class="chip info">Quản trị</span>{% else %}Giáo viên{% endif %}</td>
+          <td>{{ u.mon_day or '—' }}</td>
+          <td>{{ u.lop_cn|join(', ') or '—' }}</td>
+          <td>{{ u.lop_day|join(', ') or '—' }}</td>
+          <td>{% if u.khoa %}<span class="chip warn">Đã khóa</span>{% else %}<span class="chip ok">Hoạt động</span>{% endif %}</td>
+          <td class="right"><a class="btn ghost small" href="{{ url_for('tai_khoan', u=u.username) }}">Chi tiết</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Thêm tài khoản</h2>
+    <form method="post" action="{{ url_for('tai_khoan_them') }}" class="form-col" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Họ tên<input name="ho_ten" required maxlength="60"></label>
+      <div class="row2">
+        <label>Tên đăng nhập<input name="username" required maxlength="30" pattern="[a-zA-Z0-9._]{3,30}"></label>
+        <label>Vai trò<select name="vai_tro"><option value="giao_vien">Giáo viên</option><option value="quan_tri">Quản trị</option></select></label>
+      </div>
+      <div class="row2">
+        <label>Mật khẩu<input type="password" name="mat_khau" required minlength="{{ mk_min }}" autocomplete="new-password"></label>
+        <label>Nhập lại<input type="password" name="nhap_lai" required minlength="{{ mk_min }}" autocomplete="new-password"></label>
+      </div>
+      <label>Môn dạy<input name="mon_day" maxlength="40"></label>
+      <div class="row2">
+        <label>Email<input type="email" name="email" maxlength="80"></label>
+        <label>Số điện thoại<input name="sdt" maxlength="15" inputmode="tel"></label>
+      </div>
+      <button class="btn primary full">Thêm tài khoản</button>
+    </form>
+  </section>
+</div>
+
+{% if chon %}
+{% set la_toi = chon.username == username %}
+<div class="tk-grid">
+  <section class="card">
+    <h2>Thông tin · {{ chon.username }}</h2>
+    <form method="post" action="{{ url_for('tai_khoan_sua') }}" class="form-col">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="username" value="{{ chon.username }}">
+      <label>Họ tên<input name="ho_ten" value="{{ chon.ho_ten }}" required maxlength="60"></label>
+      <div class="row2">
+        <label>Vai trò<select name="vai_tro">
+          <option value="giao_vien" {{ 'selected' if chon.vai_tro != 'quan_tri' }}>Giáo viên</option>
+          <option value="quan_tri" {{ 'selected' if chon.vai_tro == 'quan_tri' }}>Quản trị</option></select></label>
+        <label>Môn dạy<input name="mon_day" value="{{ chon.mon_day or '' }}" maxlength="40"></label>
+      </div>
+      <div class="row2">
+        <label>Email<input type="email" name="email" value="{{ chon.email or '' }}" maxlength="80"></label>
+        <label>Số điện thoại<input name="sdt" value="{{ chon.sdt or '' }}" maxlength="15" inputmode="tel"></label>
+      </div>
+      <button class="btn primary full">Lưu thông tin</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Lớp phụ trách</h2>
+    {% if ds_lop %}
+    <form method="post" action="{{ url_for('tai_khoan_lop') }}" class="form-col">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="username" value="{{ chon.username }}">
+      <table class="lop-chon">
+        <thead><tr><th>Lớp</th><th>Chủ nhiệm</th><th>Dạy</th></tr></thead>
+        <tbody>
+        {% for l in ds_lop %}
+          <tr><td><span class="class-tag">{{ l }}</span></td>
+            <td><input type="checkbox" name="cn" value="{{ l }}" {{ 'checked' if l in chon.lop_cn }} aria-label="Chủ nhiệm {{ l }}"></td>
+            <td><input type="checkbox" name="day" value="{{ l }}" {{ 'checked' if l in chon.lop_day }} aria-label="Dạy {{ l }}"></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted small">Lớp đã có GVCN khác thì sẽ chuyển sang giáo viên này.</p>
+      <button class="btn primary full">Lưu lớp phụ trách</button>
+    </form>
+    {% else %}<p class="muted">Chưa có lớp nào. <a href="{{ url_for('lop_hoc') }}">Thêm lớp →</a></p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Mật khẩu và trạng thái</h2>
+    <form method="post" action="{{ url_for('tai_khoan_dat_lai') }}" class="form-col" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="username" value="{{ chon.username }}">
+      <div class="row2">
+        <label>Mật khẩu mới<input type="password" name="mat_khau" required minlength="{{ mk_min }}" autocomplete="new-password"></label>
+        <label>Nhập lại<input type="password" name="nhap_lai" required minlength="{{ mk_min }}" autocomplete="new-password"></label>
+      </div>
+      <button class="btn secondary full">Đặt lại mật khẩu</button>
+    </form>
+    {% if not la_toi %}
+    <div class="tk-actions">
+      <form method="post" action="{{ url_for('tai_khoan_khoa') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="username" value="{{ chon.username }}">
+        <input type="hidden" name="khoa" value="{{ '0' if chon.khoa else '1' }}">
+        <button class="btn ghost full">{{ 'Mở khóa tài khoản' if chon.khoa else 'Khóa tài khoản' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('tai_khoan_xoa') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="username" value="{{ chon.username }}">
+        {% if da_co_du_lieu %}
+          <p class="muted small">Tài khoản đã có {{ chon.so_buoi }} buổi điểm danh hoặc đã sửa sơ đồ nên chỉ khóa được, không xóa.</p>
+        {% else %}
+          <button class="btn danger-ghost full" type="button" data-confirm="Bấm lần nữa để xóa {{ chon.username }}" data-label="Xóa tài khoản">Xóa tài khoản</button>
+        {% endif %}
+      </form>
+    </div>
+    {% else %}<p class="muted small">Đây là tài khoản bạn đang dùng.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Buổi {{ buoi.lop }} · tiết {{ buoi.tiet }} · {{ buoi.ngay }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Lịch sử điểm danh</p>
+    <h1>Lớp {{ buoi.lop }} <span class="sep">·</span> Tiết {{ buoi.tiet }} <span class="sep">·</span>
+      <span class="date">{{ buoi.ngay[8:10] }}/{{ buoi.ngay[5:7] }}/{{ buoi.ngay[:4] }}</span></h1>
+    <p class="muted">Điểm danh bởi <b>{{ nguoi_diem_danh }}</b>{% if buoi.dieu_kien %} · điều kiện: {{ buoi.dieu_kien }}{% endif %}</p>
+  </div>
+  <div class="head-right">
+    {% if buoi.xac_nhan_luc %}<span class="chip ok lg">✓ Đã xác nhận {{ buoi.xac_nhan_luc[11:16] }}</span>
+    {% else %}<span class="chip warn lg">Chưa xác nhận</span>{% endif %}
+    <a class="btn ghost" href="{{ url_for('home') }}">← Trang chủ</a>
+    <a class="btn {{ 'primary' if sua_buoi else 'ghost' }}" href="{{ url_for('confirm', sid=buoi.id) }}">{{ 'Mở danh sách xác nhận' if sua_buoi else 'Xem danh sách (chỉ xem)' }}</a>
+  </div>
+</header>
+
+<div class="scan-grid">
+  <section class="card seatmap-card">
+    <div class="seatmap-head">
+      <div>
+        <h2>Sơ đồ lớp trong buổi này</h2>
+        <span class="muted small">{% if so_do.phien_ban %}Phiên bản #{{ so_do.phien_ban.id }} · {{ so_do.phien_ban.ghi_chu }} ({{ so_do.phien_ban.tao_luc }}){% if so_do.gan_tam %} · <b>gắn tạm</b>: buổi này có trước bản 2.0{% endif %}{% else %}Lớp chưa có sơ đồ đã lưu, đang tự xếp theo mã học sinh{% endif %}</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="flipView" checked><span>Nhìn từ bàn giáo viên</span></label>
+    </div>
+    <div class="legend">
+      <span><i class="dot ok"></i>Có mặt</span><span><i class="dot late"></i>Đi muộn</span>
+      <span><i class="dot excused"></i>Vắng có phép</span><span><i class="dot bad"></i>Vắng</span>
+      <span><i class="dot warn"></i>Chưa duyệt</span>
+      {% if so_do.vi_tri %}<span class="badge-demo late">sai chỗ</span><span class="badge-demo orange">người lạ</span>{% endif %}
+    </div>
+    <div class="seatmap" id="histMap"></div>
+    <div class="unseated hidden" id="unseated"><b>Chưa xếp chỗ:</b> <span></span></div>
+    {% if not so_do.vi_tri %}<p class="muted small">Buổi này không có dữ liệu đối chiếu chỗ ngồi (chưa có sơ đồ hoặc chưa đủ dữ liệu vị trí khi quét).</p>{% endif %}
+  </section>
+
+  <aside class="side-col">
+    <section class="card stats">
+      <h2>Tóm tắt</h2>
+      <dl>
+        <div><dt>Sĩ số</dt><dd>{{ tk.si_so }}</dd></div>
+        <div class="ok"><dt>Có mặt</dt><dd>{{ tk.co_mat }}</dd></div>
+        <div class="warn"><dt>Cần kiểm tra</dt><dd>{{ tk.kiem_tra }}</dd></div>
+        <div class="bad"><dt>Không có mặt</dt><dd>{{ tk.vang }}</dd></div>
+      </dl>
+    </section>
+    <section class="card">
+      <h3>Ngồi sai chỗ / cần xác minh</h3>
+      <div class="review-list" id="histReview"></div>
+    </section>
+  </aside>
+</div>
+<script type="application/json" id="histData">{{ so_do|tojson }}</script>
+{% endblock %}

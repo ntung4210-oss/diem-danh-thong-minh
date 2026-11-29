@@ -1,0 +1,37 @@
+{# Màn hình khởi động: hiện một lần mỗi phiên trình duyệt. Logo lấy từ static/logo_truong.* #}
+{% if cfg.GIAY_MAN_HINH_KHOI_DONG %}
+<div id="splash" data-ms="{{ (cfg.GIAY_MAN_HINH_KHOI_DONG * 1000)|int }}" aria-hidden="true">
+  <div class="splash-inner">
+    {% if logo %}
+      <img class="splash-logo" src="{{ url_for('static', filename=logo) }}" alt="{{ cfg.TEN_TRUONG }}">
+    {% else %}
+      <svg class="splash-icon" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="7" width="28" height="20" rx="5" fill="currentColor" opacity=".18"/>
+        <rect x="11" y="3" width="10" height="6" rx="2" fill="currentColor" opacity=".35"/>
+        <circle cx="16" cy="17" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M12.8 17.2l2.2 2.2 4.3-4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    {% endif %}
+    <div class="splash-school">{{ cfg.TEN_TRUONG }}</div>
+    <div class="splash-app">Điểm danh <b>thông minh</b></div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+</div>
+<script>
+  (function () {
+    var s = document.getElementById("splash");
+    var seen = false;
+    try { seen = sessionStorage.getItem("splash_da_xem") === "1"; } catch (e) {}
+    if (seen) { s.remove(); return; }
+    s.style.setProperty("--ms", s.dataset.ms + "ms");
+    setTimeout(function () {
+      s.classList.add("out");
+      try { sessionStorage.setItem("splash_da_xem", "1"); } catch (e) {}
+      setTimeout(function () { s.remove(); }, 450);
+    }, +s.dataset.ms);
+    s.addEventListener("click", function () {
+      try { sessionStorage.setItem("splash_da_xem", "1"); } catch (e) {}
+      s.classList.add("out"); setTimeout(function () { s.remove(); }, 450); });
+  })();
+</script>
+{% endif %}

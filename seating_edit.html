@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Tạo sơ đồ mới' if tu == 'trong' else 'Sửa sơ đồ' }} · {{ lop }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Lớp {{ lop }} · phiên bản sơ đồ mới</p>
+    <h1>{{ 'Xếp sơ đồ lớp từ đầu' if tu == 'trong' else 'Tạo sơ đồ mới từ sơ đồ hiện tại' }}</h1>
+  </div>
+  <a class="btn ghost" href="{{ url_for('seating', lop=lop) }}">← Quản lý sơ đồ</a>
+</header>
+
+<form method="post" id="seatForm" class="seat-editor">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="lop" value="{{ lop }}">
+  <input type="hidden" name="cho" id="choField">
+
+  <section class="card seat-panel">
+    <label>Tên / ghi chú phiên bản
+      <input name="ghi_chu" maxlength="120" placeholder="VD: Đổi chỗ đầu học kỳ II" value="{{ 'Xếp lại từ đầu' if tu == 'trong' else '' }}">
+    </label>
+    <div class="row3s">
+      <label>Số hàng bàn<input type="number" name="so_hang" id="soHang" min="1" max="20" value="{{ so_do.layout.so_hang }}"></label>
+      <label>Chỗ mỗi hàng<input type="number" name="so_cot" id="soCot" min="1" max="16" value="{{ so_do.layout.so_cot }}"></label>
+      <label>Chỗ mỗi bàn<input type="number" name="cho_moi_ban" id="choBan" min="1" max="4" value="{{ so_do.layout.cho_moi_ban }}"></label>
+    </div>
+    <div class="btn-col">
+      <button type="button" class="btn ghost full" id="autoFill">Tự xếp theo mã học sinh</button>
+      <button type="button" class="btn ghost full" id="clearAll">Xóa hết chỗ</button>
+    </div>
+    <h3>Chưa có chỗ <span class="muted" id="nFree"></span></h3>
+    <div class="pool" id="pool" data-drop="pool"></div>
+    <button class="btn primary lg full">Lưu thành sơ đồ hiện tại</button>
+  </section>
+
+  <section class="card seatmap-card">
+    <div class="seatmap-head">
+    </div>
+    <div class="seatmap editing" id="seatmap"></div>
+  </section>
+</form>
+<script type="application/json" id="soDoData">{{ so_do|tojson }}</script>
+{% endblock %}

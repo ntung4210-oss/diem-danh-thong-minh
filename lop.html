@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Lớp học{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Lớp học</h1></div>
+</header>
+
+<div class="lop-grid">
+  <section class="card table-card">
+    <div class="card-head pad"><h2>Danh sách lớp <span class="muted">({{ ds|length }})</span></h2></div>
+    {% if ds %}
+    <table class="roster hist">
+      <thead><tr><th>Lớp</th><th>Khối</th><th>Năm học</th><th>GVCN</th><th>Sĩ số</th><th>Sơ đồ</th><th></th></tr></thead>
+      <tbody>
+      {% for l in ds %}
+        <tr class="{{ 'sel' if l.ten == chon }}">
+          <td><a class="class-tag" href="{{ url_for('lop_hoc', lop=l.ten) }}">{{ l.ten }}</a></td>
+          <td>{{ l.khoi or '—' }}</td>
+          <td>{{ l.nam_hoc or '—' }}</td>
+          <td>{{ l.gvcn or '—' }}</td>
+          <td>{{ l.si_so }}</td>
+          <td>{% if l.so_phien_ban %}<span class="chip ok">Có</span>{% else %}<span class="chip warn">Chưa có</span>{% endif %}</td>
+          <td class="right nowrap">
+            <a class="btn ghost small" href="{{ url_for('lop_hoc', lop=l.ten) }}">Chi tiết</a>
+            <a class="btn ghost small" href="{{ url_for('seating', lop=l.ten) }}">Sơ đồ</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty-state inline"><p class="muted">Chưa có lớp nào.</p></div>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Thêm lớp</h2>
+    <form method="post" action="{{ url_for('lop_them') }}" class="form-col">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Tên lớp<input name="ten" required maxlength="20" placeholder="VD: 10A1"></label>
+      <div class="row2">
+        <label>Khối<input name="khoi" maxlength="5"></label>
+        <label>Năm học<input name="nam_hoc" value="{{ nam_hoc }}"></label>
+      </div>
+      <label>Giáo viên chủ nhiệm
+        <select name="gvcn"><option value="">(chưa gán)</option>
+          {% for g in ds_gv %}<option value="{{ g.username }}">{{ g.ho_ten }}</option>{% endfor %}</select>
+      </label>
+      <button class="btn primary full">Thêm lớp</button>
+    </form>
+  </section>
+</div>
+
+{% if chon %}
+{% set L = ds|selectattr('ten', 'equalto', chon)|first %}
+<div class="lop-grid">
+  <section class="card">
+    <div class="card-head"><h2>Học sinh lớp {{ chon }} <span class="muted">({{ hs|length }})</span></h2></div>
+    {% if hs %}
+    <form method="post" action="{{ url_for('lop_chuyen') }}" id="chuyenForm">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="tu" value="{{ chon }}">
+      <div class="transfer-bar">
+        <label class="check inline"><input type="checkbox" id="chonTatCa"><span>Chọn tất cả</span></label>
+        <span class="muted small" id="soChon">0 em được chọn</span>
+        <span class="grow"></span>
+        <select name="den" required aria-label="Lớp mới">
+          <option value="">Chuyển sang lớp…</option>
+          {% for l in ds if l.ten != chon %}<option>{{ l.ten }}</option>{% endfor %}
+        </select>
+        <button class="btn secondary" id="btnChuyen" disabled>Chuyển lớp</button>
+      </div>
+      <div class="student-grid">
+        {% for s in hs %}
+        <label class="check"><input type="checkbox" name="ma" value="{{ s.ma_hs }}">
+          <span>{{ s.ho_ten }}<small>{{ s.ma_hs }}</small></span></label>
+        {% endfor %}
+      </div>
+    </form>
+    {% else %}<p class="muted">Lớp chưa có học sinh. <a href="{{ url_for('register', lop=chon) }}">Đăng ký học sinh →</a></p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Sửa lớp {{ chon }}</h2>
+    <form method="post" action="{{ url_for('lop_sua') }}" class="form-col">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ten_cu" value="{{ chon }}">
+      <label>Tên lớp<input name="ten" value="{{ chon }}" required maxlength="20"></label>
+      <div class="row2">
+        <label>Khối<input name="khoi" value="{{ L.khoi or '' }}" maxlength="5"></label>
+        <label>Năm học<input name="nam_hoc" value="{{ L.nam_hoc or '' }}"></label>
+      </div>
+      <label>Giáo viên chủ nhiệm
+        <select name="gvcn"><option value="">(chưa gán)</option>
+          {% for g in ds_gv %}<option value="{{ g.username }}" {{ 'selected' if L.gvcn == g.ho_ten }}>{{ g.ho_ten }}</option>{% endfor %}</select>
+      </label>
+      <p class="muted small">Đổi tên lớp thì học sinh, sơ đồ và lịch sử điểm danh đi theo tên mới.</p>
+      <button class="btn primary full">Lưu thay đổi</button>
+    </form>
+    <form method="post" action="{{ url_for('lop_xoa') }}" class="del-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ten" value="{{ chon }}">
+      {% if L.si_so %}
+        <p class="muted small">Muốn xóa lớp: chuyển hết học sinh sang lớp khác trước.</p>
+      {% else %}
+        <button class="btn danger-ghost full" type="button" data-confirm="Bấm lần nữa để xóa lớp {{ chon }}" data-label="Xóa lớp">Xóa lớp</button>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

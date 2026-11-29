@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card empty-state">
+  <h1>Lỗi {{ ma }}</h1>
+  <p class="muted">{{ msg }}</p>
+  <a class="btn primary" href="{{ url_for('home') }}">Về trang chủ</a>
+</div>
+{% endblock %}
